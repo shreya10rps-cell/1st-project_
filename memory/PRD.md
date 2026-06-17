@@ -13,7 +13,7 @@ Exam proctoring web app for college that monitors students through webcam in rea
 - **Realtime:** Teacher dashboard polls `/api/exams/{id}/live` every 3s.
 
 ## What's Implemented (2026-02-17)
-- JWT email/password auth (httpOnly cookies) — register/login/logout/me. Role: `student | teacher`.
+- JWT email/password auth (httpOnly cookies **+ localStorage Bearer fallback**) — register/login/logout/me. Role: `student | teacher`. Bearer token attached automatically by axios interceptor for browsers that block cookies.
 - Teacher: create exam (MCQ + free-form), unique 6-char code, list own exams, live multi-student grid, per-student event timeline drawer, PDF download.
 - Student: join by code, upload ID photo, in-browser face descriptor + ID match (face-api.js `euclideanDistance < 0.55`), exam page with MCQ rendering + sticky webcam preview + attention score.
 - In-browser detection loop (every 1.2s): no_face, multi_face, looking_away (yaw), emotion_stress, emotion_confusion (from face-api expressions), with throttled event posting.
