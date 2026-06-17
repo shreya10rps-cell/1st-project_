@@ -1,0 +1,250 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg-main: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-dark: #0F172A;
+  --text-primary: #020617;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+  --border-1: #E2E8F0;
+  --c-success: #16A34A;
+  --c-warning: #EAB308;
+  --c-error: #DC2626;
+  --c-info: #2563EB;
+  --c-neutral: #64748B;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-primary);
+  font-family: 'Work Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3, h4, h5, h6, .font-display {
+  font-family: 'Work Sans', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.font-mono, code, .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 222 47% 11%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 217 91% 60%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 222 47% 11%;
+    --radius: 0.25rem;
+  }
+}
+@layer base { * { @apply border-border; } }
+
+/* ---------- Dark mode override ---------- */
+html.dark {
+  --bg-main: #0B1220;
+  --bg-card: #111827;
+  --bg-dark: #E2E8F0;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --border-1: #1E293B;
+}
+html.dark body { background: var(--bg-main); color: var(--text-primary); }
+html.dark .bg-white { background-color: var(--bg-card) !important; }
+html.dark .hover\:bg-slate-50:hover { background-color: #0F172A !important; }
+html.dark .bg-slate-100 { background-color: #1E293B !important; }
+html.dark .bg-slate-50 { background-color: #0F172A !important; }
+html.dark .text-\[var\(--bg-dark\)\] { color: var(--text-primary); }
+html.dark .bg-\[var\(--bg-dark\)\] { background-color: #1E293B !important; color: #F8FAFC; }
+html.dark .hover\:bg-slate-800:hover { background-color: #334155 !important; }
+html.dark ::selection { background: #F8FAFC; color: #0B1220; }
+html.dark .brand-grid-bg {
+  background-image:
+    linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px);
+}
+html.dark .brand-grid-bg::before {
+  background:
+    radial-gradient(420px circle at 18% 30%, rgba(59,130,246,0.18), transparent 60%),
+    radial-gradient(520px circle at 82% 70%, rgba(220,38,38,0.12), transparent 60%);
+}
+
+/* ---------- Animated background ---------- */
+@keyframes grid-drift {
+  0%   { background-position: 0 0, 0 0; }
+  100% { background-position: 28px 28px, 28px 28px; }
+}
+@keyframes radial-pulse {
+  0%, 100% { opacity: 0.45; transform: translate3d(-50%, -50%, 0) scale(1); }
+  50%      { opacity: 0.85; transform: translate3d(-50%, -50%, 0) scale(1.18); }
+}
+@keyframes scan-line {
+  0%   { transform: translateY(-20%); opacity: 0; }
+  20%  { opacity: 0.8; }
+  100% { transform: translateY(120%); opacity: 0; }
+}
+@keyframes float-up {
+  0%   { transform: translateY(20px) scale(0.95); opacity: 0; }
+  60%  { opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes fade-slide {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+@keyframes glow-critical {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.35), 0 0 18px 2px rgba(220,38,38,0.25); }
+  50%      { box-shadow: 0 0 0 6px rgba(220,38,38,0.0), 0 0 28px 4px rgba(220,38,38,0.55); }
+}
+@keyframes ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes ring-pulse {
+  0% { transform: scale(0.8); opacity: 0.7; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* The hero / dashboard background */
+.brand-grid-bg {
+  position: relative;
+  background-color: var(--bg-main);
+  background-image:
+    linear-gradient(rgba(15,23,42,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15,23,42,0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  animation: grid-drift 16s linear infinite;
+}
+.brand-grid-bg::before {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(420px circle at 18% 30%, rgba(59,130,246,0.10), transparent 60%),
+    radial-gradient(520px circle at 82% 70%, rgba(220,38,38,0.07), transparent 60%);
+}
+.brand-grid-bg::after {
+  content: "";
+  position: absolute; left: 50%; top: 50%;
+  width: 700px; height: 700px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(15,23,42,0.06), transparent 60%);
+  animation: radial-pulse 9s ease-in-out infinite;
+}
+
+/* Subtle horizontal scan line for a "monitoring" feel */
+.scan-overlay { position: relative; overflow: hidden; }
+.scan-overlay::after {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0;
+  height: 28%;
+  background: linear-gradient(180deg, rgba(59,130,246,0.18), transparent 80%);
+  pointer-events: none;
+  animation: scan-line 5s ease-in-out infinite;
+}
+
+/* Status borders */
+.status-ok { border-color: var(--c-success); }
+.status-warning { border-color: var(--c-warning); animation: blink 2.5s ease-in-out infinite; }
+.status-critical { border-color: var(--c-error); animation: glow-critical 1.6s ease-in-out infinite; }
+.status-idle { border-color: var(--c-neutral); }
+
+/* Recording dot now with concentric pulse ring */
+.rec-dot {
+  position: relative;
+  width: 8px; height: 8px; border-radius: 999px;
+  background: var(--c-error);
+  animation: blink 1.4s ease-in-out infinite;
+}
+.rec-dot::after {
+  content: "";
+  position: absolute; inset: -4px;
+  border: 1px solid var(--c-error);
+  border-radius: 999px;
+  animation: ring-pulse 1.6s ease-out infinite;
+}
+
+/* Severity badges */
+.sev-low { background: #E2E8F0; color: #1E293B; }
+.sev-medium { background: #FEF3C7; color: #92400E; }
+.sev-high { background: #FEE2E2; color: #991B1B; animation: blink 1.6s ease-in-out infinite; }
+
+/* Generic entrance helpers */
+.fade-in { animation: fade-slide 0.32s ease-out both; }
+.float-up { animation: float-up 0.45s cubic-bezier(.2,.7,.2,1) both; }
+
+/* Stagger up to 8 children */
+.stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger > *:nth-child(2) { animation-delay: 0.07s; }
+.stagger > *:nth-child(3) { animation-delay: 0.12s; }
+.stagger > *:nth-child(4) { animation-delay: 0.17s; }
+.stagger > *:nth-child(5) { animation-delay: 0.22s; }
+.stagger > *:nth-child(6) { animation-delay: 0.27s; }
+.stagger > *:nth-child(7) { animation-delay: 0.32s; }
+.stagger > *:nth-child(8) { animation-delay: 0.37s; }
+
+/* Card hover lift */
+.lift {
+  transition: transform 0.25s cubic-bezier(.2,.8,.2,1), box-shadow 0.25s, border-color 0.25s;
+}
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -18px rgba(15,23,42,0.45);
+}
+
+/* Numeric ticker (for stat counters) */
+.tab-num { font-variant-numeric: tabular-nums; transition: color 0.25s; }
+
+/* Ticker bar (top-of-app live ticker) */
+.ticker-bar { overflow: hidden; }
+.ticker-track {
+  display: inline-flex; gap: 2.5rem;
+  white-space: nowrap;
+  animation: ticker 30s linear infinite;
+  will-change: transform;
+}
+
+/* Buttons get a focus-glow */
+.btn-primary {
+  position: relative;
+  transition: transform 0.15s ease, background-color 0.2s;
+}
+.btn-primary:active { transform: translateY(1px); }
+
+/* Selection styling */
+::selection { background: #0F172A; color: #fff; }
+
+/* Reduce motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
