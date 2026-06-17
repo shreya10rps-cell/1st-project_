@@ -4,9 +4,11 @@ import axios from "axios";
 // 1. Runtime override: window.__BACKEND_URL__ (set via index.html or a test)
 // 2. URL query param ?api=<host> (saved to localStorage for the session)
 // 3. localStorage 'pl_api_override' (sticky test override)
-// 4. process.env.REACT_APP_BACKEND_URL (build-time default)
-// 5. Empty -> calls relative /api on the same origin (safest when preview
-//    is reached via a different hostname than the env-configured one)
+// 4. process.env.REACT_APP_BACKEND_URL — ONLY if it matches the current
+//    origin (same-host). When the app is loaded from a different preview
+//    alias than the one in the env var, calling that env var cross-origin
+//    causes CORS/CDN cache issues, so we fall back to same-origin /api.
+// 5. Empty -> calls relative /api on the same origin
 function pickBackend() {
   if (typeof window === "undefined") return process.env.REACT_APP_BACKEND_URL || "";
   if (window.__BACKEND_URL__) return window.__BACKEND_URL__;
@@ -17,7 +19,16 @@ function pickBackend() {
     const stored = localStorage.getItem("pl_api_override");
     if (stored) return stored;
   } catch (err) { /* ignore */ }
-  return process.env.REACT_APP_BACKEND_URL || "";
+  const envUrl = process.env.REACT_APP_BACKEND_URL || "";
+  if (envUrl) {
+    try {
+      const envOrigin = new URL(envUrl).origin;
+      if (envOrigin === window.location.origin) return envUrl;
+      // Different host — prefer same-origin to avoid CORS / stale-CDN issues.
+      return window.location.origin;
+    } catch { /* fallthrough */ }
+  }
+  return envUrl;
 }
 
 const BACKEND_URL = pickBackend();
