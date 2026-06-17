@@ -1,6 +1,26 @@
 import axios from "axios";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+// Pick a backend base URL. Priority:
+// 1. Runtime override: window.__BACKEND_URL__ (set via index.html or a test)
+// 2. URL query param ?api=<host> (saved to localStorage for the session)
+// 3. localStorage 'pl_api_override' (sticky test override)
+// 4. process.env.REACT_APP_BACKEND_URL (build-time default)
+// 5. Empty -> calls relative /api on the same origin (safest when preview
+//    is reached via a different hostname than the env-configured one)
+function pickBackend() {
+  if (typeof window === "undefined") return process.env.REACT_APP_BACKEND_URL || "";
+  if (window.__BACKEND_URL__) return window.__BACKEND_URL__;
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("api");
+    if (q) { localStorage.setItem("pl_api_override", q); return q; }
+    const stored = localStorage.getItem("pl_api_override");
+    if (stored) return stored;
+  } catch (err) { /* ignore */ }
+  return process.env.REACT_APP_BACKEND_URL || "";
+}
+
+const BACKEND_URL = pickBackend();
 export const API = `${BACKEND_URL}/api`;
 
 const TOKEN_KEY = "pl_access_token";

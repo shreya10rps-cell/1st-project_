@@ -283,6 +283,14 @@ def make_router(db, get_current_user):
             raise HTTPException(404, "Session not found")
         await _assert_can_view_session(sess, user)
         sess["id"] = str(sess.pop("_id"))
+        # Attach exam (with questions) so the student exam page can render them.
+        try:
+            exam = await db.exams.find_one({"_id": ObjectId(sess["exam_id"])})
+            if exam:
+                exam["id"] = str(exam.pop("_id"))
+                sess["exam"] = exam
+        except Exception:
+            pass
         return sess
 
     # -------- Events --------
