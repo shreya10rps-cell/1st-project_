@@ -42,7 +42,19 @@ export const TID = {
   liveGrid: "live-grid",
   liveCard: "live-card",
   liveTimeline: "live-timeline",
+  liveAlerts: "live-alerts",
   downloadReport: "download-report",
+  // report
+  reportPage: "report-page",
+  reportTimeline: "report-timeline",
+  reportSnapshots: "report-snapshots",
+  reportEventsLog: "report-events-log",
+  reportVerification: "report-verification",
+  // student exam
+  sQuestionCard: "s-question-card",
+  sLivePreview: "s-live-preview",
+  sFaceDetected: "s-face-detected",
+  sGentleReminder: "s-gentle-reminder",
 };
 
 // Backwards-compatible aliases for previous key names (kept to avoid breaking

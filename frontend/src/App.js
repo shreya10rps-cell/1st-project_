@@ -11,6 +11,7 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import TeacherDashboard from "@/pages/TeacherDashboard";
 import TeacherLive from "@/pages/TeacherLive";
+import TeacherReport from "@/pages/TeacherReport";
 import StudentDashboard from "@/pages/StudentDashboard";
 import StudentExamStart from "@/pages/StudentExamStart";
 import StudentExam from "@/pages/StudentExam";
@@ -43,6 +44,7 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/teacher" element={<Protected role="teacher"><TeacherDashboard /></Protected>} />
             <Route path="/teacher/live/:examId" element={<Protected role="teacher"><TeacherLive /></Protected>} />
+            <Route path="/teacher/report/:sessionId" element={<Protected role="teacher"><TeacherReport /></Protected>} />
             <Route path="/student" element={<Protected role="student"><StudentDashboard /></Protected>} />
             <Route path="/student/start/:code" element={<Protected role="student"><StudentExamStart /></Protected>} />
             <Route path="/student/exam/:sessionId" element={<Protected role="student"><StudentExam /></Protected>} />

@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 :root {
   --bg-main: #F8FAFC;
@@ -248,3 +248,316 @@ html.dark .brand-grid-bg::before {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================================
+   PROCTORWATCH — dark navy command-center theme
+   Used by TeacherLive (live monitor), TeacherReport (post-exam analytics)
+   ========================================================================= */
+:root {
+  --pw-bg:        #061226;       /* page bg */
+  --pw-panel:     #0c1f3d;       /* card / panel */
+  --pw-panel-2:   #0a1a33;       /* darker inner panel */
+  --pw-border:    #1d3a66;
+  --pw-border-2:  #25497c;
+  --pw-text:      #E8F0FF;
+  --pw-text-dim:  #97B3DA;
+  --pw-text-mute: #5A77A6;
+  --pw-accent:    #3B82F6;       /* electric blue */
+  --pw-ok:        #22C55E;
+  --pw-warn:      #FACC15;
+  --pw-alert:     #EF4444;
+  --pw-alert-bg:  #4B1414;
+}
+
+.pw-shell {
+  background: var(--pw-bg);
+  background-image:
+    radial-gradient(800px circle at 12% 8%, rgba(59,130,246,0.10), transparent 60%),
+    radial-gradient(900px circle at 88% 100%, rgba(239,68,68,0.06), transparent 60%),
+    linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+  color: var(--pw-text);
+  min-height: 100vh;
+  font-family: 'Manrope', 'Work Sans', system-ui, sans-serif;
+}
+.pw-shell .pw-mono,
+.pw-shell .mono { font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace; }
+
+.pw-topbar {
+  background: linear-gradient(180deg, #0a1f3d 0%, #061226 100%);
+  border-bottom: 1px solid var(--pw-border);
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  position: sticky; top: 0; z-index: 30;
+  backdrop-filter: blur(8px);
+}
+.pw-crest {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  border: 1px solid var(--pw-border-2);
+  background: radial-gradient(circle at 30% 30%, #1c3b6b, #0a1a33);
+  color: var(--pw-accent);
+  border-radius: 4px;
+}
+.pw-pill {
+  border: 1px solid var(--pw-border-2);
+  background: rgba(59,130,246,0.08);
+  color: var(--pw-text-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  padding: 6px 10px; border-radius: 4px;
+}
+.pw-icon-btn {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  color: var(--pw-text-dim);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  position: relative;
+}
+.pw-icon-btn:hover { color: var(--pw-text); border-color: var(--pw-border-2); background: rgba(59,130,246,0.06); }
+.pw-icon-btn .pw-badge-dot {
+  position: absolute; top: 6px; right: 6px;
+  width: 8px; height: 8px; border-radius: 999px;
+  background: var(--pw-alert);
+  box-shadow: 0 0 0 2px var(--pw-panel);
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+.pw-card {
+  background: var(--pw-panel);
+  border: 1px solid var(--pw-border);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+.pw-card-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--pw-text-dim);
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--pw-border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+/* Student tile */
+.pw-tile {
+  background: var(--pw-panel);
+  border: 2px solid var(--pw-ok);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s;
+  cursor: pointer;
+  display: flex; flex-direction: column;
+}
+.pw-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.6); }
+.pw-tile.is-warning { border-color: var(--pw-warn); animation: blink 2.6s ease-in-out infinite; }
+.pw-tile.is-alert { border-color: var(--pw-alert); animation: glow-critical 1.6s ease-in-out infinite; }
+.pw-tile-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--pw-text);
+  background: rgba(0,0,0,0.18);
+}
+.pw-tile-header .pw-alert-tag { color: var(--pw-alert); font-weight: 700; }
+.pw-tile-media {
+  position: relative; aspect-ratio: 4/3; background: #061226;
+}
+.pw-tile-media video, .pw-tile-media img { width: 100%; height: 100%; object-fit: cover; }
+.pw-tile-badge {
+  position: absolute; bottom: 8px; right: 8px;
+  padding: 4px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+  border-radius: 3px;
+}
+.pw-tile-badge.good { background: var(--pw-ok); color: #052e16; }
+.pw-tile-badge.warn { background: var(--pw-warn); color: #3f2a05; }
+.pw-tile-badge.alert { background: var(--pw-alert); color: #fff; }
+.pw-tile-stats {
+  padding: 10px 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--pw-text-dim);
+  display: grid; gap: 4px;
+}
+.pw-tile-stats b { color: var(--pw-text); font-weight: 700; }
+.pw-tile-stats .pw-stat-key { color: var(--pw-text-mute); }
+
+/* Real-time alert cards */
+.pw-alert-card {
+  border-left: 4px solid var(--pw-warn);
+  background: rgba(250,204,21,0.08);
+  padding: 12px 14px;
+  border-radius: 4px;
+  margin-bottom: 10px;
+  color: var(--pw-text);
+  animation: fade-slide 0.32s ease-out both;
+}
+.pw-alert-card.low    { border-left-color: var(--pw-warn);  background: rgba(250,204,21,0.07); }
+.pw-alert-card.medium { border-left-color: #f97316;          background: rgba(249,115,22,0.10); }
+.pw-alert-card.high   { border-left-color: var(--pw-alert); background: rgba(239,68,68,0.12); }
+.pw-alert-card .pw-alert-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--pw-text-dim); margin-bottom: 4px;
+}
+.pw-alert-card .pw-alert-line { font-size: 13px; }
+.pw-alert-card .pw-sev-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  border-radius: 3px; margin-right: 6px;
+}
+.pw-alert-card.low    .pw-sev-pill { background: rgba(250,204,21,0.20); color: var(--pw-warn); }
+.pw-alert-card.medium .pw-sev-pill { background: rgba(249,115,22,0.20); color: #fb923c; }
+.pw-alert-card.high   .pw-sev-pill { background: rgba(239,68,68,0.20); color: var(--pw-alert); }
+
+/* Counts strip */
+.pw-counts { display: flex; gap: 16px; }
+.pw-count {
+  padding: 8px 14px; border: 1px solid var(--pw-border);
+  background: rgba(0,0,0,0.18); border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.pw-count .pw-count-label { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--pw-text-mute); }
+.pw-count .pw-count-value { font-size: 22px; font-weight: 700; color: var(--pw-text); }
+.pw-count.ok    .pw-count-value { color: var(--pw-ok); }
+.pw-count.warn  .pw-count-value { color: var(--pw-warn); }
+.pw-count.alert .pw-count-value { color: var(--pw-alert); }
+
+/* =========================================================================
+   STUDENT EXAM — focused light layout
+   ========================================================================= */
+.se-shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(900px circle at 20% 10%, rgba(59,130,246,0.06), transparent 70%),
+    radial-gradient(800px circle at 90% 90%, rgba(34,197,94,0.05), transparent 70%),
+    #F1F5F9;
+  font-family: 'Manrope', 'Work Sans', system-ui, sans-serif;
+}
+.se-card {
+  background: #fff;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -22px rgba(15,23,42,0.18);
+}
+.se-q-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: #475569;
+  padding-bottom: 8px; border-bottom: 2px solid #0F172A;
+  margin-bottom: 18px; display: inline-block;
+}
+.se-q-text { font-size: 18px; line-height: 1.6; color: #0F172A; }
+.se-option {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; border: 1px solid #E2E8F0; border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.se-option:hover { border-color: #94A3B8; background: #F8FAFC; }
+.se-option.is-selected { border-color: #0F172A; background: #0F172A; color: #fff; }
+.se-option.is-selected .se-option-key { background: #fff; color: #0F172A; }
+.se-option-key {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  background: #F1F5F9; color: #0F172A;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700; font-size: 13px;
+  border-radius: 6px;
+}
+
+.se-preview {
+  position: fixed; bottom: 24px; right: 24px;
+  width: 220px;
+  background: #fff;
+  border: 3px solid var(--pw-ok);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 18px 40px -18px rgba(15,23,42,0.35);
+  transition: border-color 0.3s, box-shadow 0.3s;
+  z-index: 20;
+}
+.se-preview.is-warn  { border-color: var(--pw-warn); }
+.se-preview.is-alert { border-color: var(--pw-alert); }
+.se-preview-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: #64748B;
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 6px;
+}
+.se-preview-video {
+  aspect-ratio: 4/3; background: #0F172A; border-radius: 8px; overflow: hidden;
+}
+.se-preview-video video { width: 100%; height: 100%; object-fit: cover; }
+.se-preview-status {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.16em;
+  color: var(--pw-ok);
+}
+.se-preview.is-warn .se-preview-status  { color: #b45309; }
+.se-preview.is-alert .se-preview-status { color: var(--pw-alert); }
+
+.se-reminder {
+  background: #fff;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 18px;
+  box-shadow: 0 10px 24px -16px rgba(15,23,42,0.18);
+}
+.se-reminder-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: #64748B;
+}
+
+/* Tab-switch hard alert overlay (student) */
+@keyframes se-alert-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.7);} 50%{box-shadow:0 0 0 18px rgba(239,68,68,0);} }
+.se-preview.is-alert { animation: se-alert-pulse 1.4s ease-in-out infinite; }
+
+/* =========================================================================
+   REPORT — analytics card flourishes
+   ========================================================================= */
+.pw-attn-score {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 42px; font-weight: 800; letter-spacing: -0.02em;
+}
+.pw-attn-score.ok    { color: var(--pw-ok); }
+.pw-attn-score.warn  { color: var(--pw-warn); }
+.pw-attn-score.alert { color: var(--pw-alert); }
+
+.pw-snapshot {
+  position: relative; border-radius: 6px; overflow: hidden;
+  border: 1px solid var(--pw-border);
+  background: var(--pw-panel-2);
+}
+.pw-snapshot .pw-snap-time {
+  position: absolute; top: 6px; left: 6px;
+  background: rgba(0,0,0,0.6);
+  padding: 2px 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: #fff; border-radius: 3px;
+}
+.pw-snapshot .pw-snap-tag {
+  position: absolute; bottom: 8px;
+  padding: 2px 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: #fff; border-radius: 3px;
+}
+.pw-snapshot .pw-snap-tag.red  { background: rgba(239,68,68,0.88); left: 8px; }
+.pw-snapshot .pw-snap-tag.blue { background: rgba(59,130,246,0.88); right: 8px; }
+
+/* Use Manrope/JetBrains Mono fonts everywhere if pw-shell is active */
+.pw-shell h1, .pw-shell h2, .pw-shell h3 { letter-spacing: -0.01em; }
