@@ -35,6 +35,11 @@ async def root():
     return {"service": "ProctorLens", "status": "ok"}
 
 
+@app.get("/health")
+async def health():
+    return {"status": "healthy"}
+
+
 # Auth router
 auth_router, get_current_user = make_auth_router(db)
 app.include_router(auth_router)
