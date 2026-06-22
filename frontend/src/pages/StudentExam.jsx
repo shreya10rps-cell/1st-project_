@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { TID } from "@/constants/testIds";
 import { toast } from "sonner";
 import {
-  loadModels, detectFull, estimateYaw, topExpression,
-  captureSnapshot, AudioMonitor,
+  loadModels, detectFull, estimateYaw, estimatePitch, faceOffCenter,
+  topExpression, captureSnapshot, AudioMonitor,
 } from "@/lib/proctorEngine";
+
 import { CheckCircle2, AlertTriangle, EyeOff, LogOut, ShieldCheck } from "lucide-react";
 
-const DETECT_MS = 1200;
+const DETECT_MS = 700;
 
 const MOOD_LABEL = {
   focused: "FOCUSED",
@@ -226,7 +227,7 @@ export default function StudentExam() {
             }}>
               <ShieldCheck size={16} />
             </div>
-            <span className="font-bold tracking-tight">ProctorLens</span>
+            <span className="font-bold tracking-tight">Sage</span>
             <span className="pw-mono ml-3 px-2 py-1" style={{ fontSize: 10, letterSpacing: "0.2em", color: "#475569", background: "#F1F5F9", borderRadius: 4 }}>
               EXAM MODE
             </span>

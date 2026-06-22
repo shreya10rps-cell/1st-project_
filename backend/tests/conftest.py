@@ -1,4 +1,4 @@
-"""Pytest fixtures for ProctorLens tests."""
+"""Pytest fixtures for Sage tests."""
 import os
 import pytest
 import requests
@@ -11,8 +11,8 @@ def seed_test_accounts():
     """Seed test database with default accounts before running tests."""
     print(f"\n=== SEEDING TEST ACCOUNTS at {BASE} ===")
     accounts = [
-        {"email": "teacher@proctorlens.com", "password": "Teacher@123", "name": "Teacher", "role": "teacher"},
-        {"email": "student@proctorlens.com", "password": "Student@123", "name": "Student", "role": "student"},
+        {"email": "teacher@Sage.com", "password": "Teacher@123", "name": "Teacher", "role": "teacher"},
+        {"email": "student@Sage.com", "password": "Student@123", "name": "Student", "role": "student"},
     ]
     
     for account in accounts:

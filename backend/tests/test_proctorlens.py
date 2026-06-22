@@ -1,4 +1,4 @@
-"""ProctorLens backend integration tests."""
+"""Sage backend integration tests."""
 import os
 import uuid
 import requests
@@ -26,7 +26,7 @@ def _sess():
 @pytest.fixture(scope="module")
 def teacher_session():
     s = _sess()
-    r = s.post(f"{BASE}/api/auth/login", json={"email": "teacher@proctorlens.com", "password": "Teacher@123"})
+    r = s.post(f"{BASE}/api/auth/login", json={"email": "teacher@Sage.com", "password": "Teacher@123"})
     assert r.status_code == 200, r.text
     return s
 
@@ -34,7 +34,7 @@ def teacher_session():
 @pytest.fixture(scope="module")
 def student_session():
     s = _sess()
-    r = s.post(f"{BASE}/api/auth/login", json={"email": "student@proctorlens.com", "password": "Student@123"})
+    r = s.post(f"{BASE}/api/auth/login", json={"email": "student@Sage.com", "password": "Student@123"})
     assert r.status_code == 200, r.text
     return s
 
@@ -61,17 +61,17 @@ def test_register_fresh_teacher_and_student_and_me():
 
 def test_login_seeded_accounts_and_wrong_password():
     s = _sess()
-    r = s.post(f"{BASE}/api/auth/login", json={"email": "teacher@proctorlens.com", "password": "Teacher@123"})
+    r = s.post(f"{BASE}/api/auth/login", json={"email": "teacher@Sage.com", "password": "Teacher@123"})
     assert r.status_code == 200
-    r = _sess().post(f"{BASE}/api/auth/login", json={"email": "student@proctorlens.com", "password": "Student@123"})
+    r = _sess().post(f"{BASE}/api/auth/login", json={"email": "student@Sage.com", "password": "Student@123"})
     assert r.status_code == 200
-    r = _sess().post(f"{BASE}/api/auth/login", json={"email": "teacher@proctorlens.com", "password": "wrong"})
+    r = _sess().post(f"{BASE}/api/auth/login", json={"email": "teacher@Sage.com", "password": "wrong"})
     assert r.status_code == 401
 
 
 def test_logout_clears_cookies():
     s = _sess()
-    s.post(f"{BASE}/api/auth/login", json={"email": "teacher@proctorlens.com", "password": "Teacher@123"})
+    s.post(f"{BASE}/api/auth/login", json={"email": "teacher@Sage.com", "password": "Teacher@123"})
     assert s.get(f"{BASE}/api/auth/me").status_code == 200
     r = s.post(f"{BASE}/api/auth/logout")
     assert r.status_code == 200

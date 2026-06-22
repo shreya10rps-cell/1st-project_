@@ -29,7 +29,7 @@ export default function Header() {
           <span className="w-7 h-7 bg-[var(--bg-dark)] text-white flex items-center justify-center">
             <Eye size={16} strokeWidth={2.4} />
           </span>
-          <span className="font-semibold tracking-tight">ProctorLens</span>
+          <span className="font-semibold tracking-tight">Sage</span>
           <span className="mono text-[10px] text-[var(--text-muted)] ml-2 uppercase tracking-widest">v0.1</span>
         </Link>
         <div className="flex items-center gap-3">

@@ -1,4 +1,4 @@
-# ProctorLens — Local Run & Test Guide
+# Sage — Local Run & Test Guide
 
 Quick steps to run the full stack locally and run tests.
 
@@ -17,7 +17,7 @@ Backend (PowerShell)
 cd backend
 .venv\Scripts\Activate.ps1
 $env:MONGO_URL="mongodb://localhost:27017"
-$env:DB_NAME="proctorlens"
+$env:DB_NAME="Sage"
 $env:JWT_SECRET="replace_with_secure_value"
 $env:CORS_ORIGINS="http://localhost:3001"
 $env:REACT_APP_BACKEND_URL="http://localhost:8000"

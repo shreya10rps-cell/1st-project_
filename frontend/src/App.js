@@ -9,6 +9,7 @@ installClientErrorReporter();
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import RoleChoose from "@/pages/RoleChoose";
 import TeacherDashboard from "@/pages/TeacherDashboard";
 import TeacherLive from "@/pages/TeacherLive";
 import TeacherReport from "@/pages/TeacherReport";
@@ -40,8 +41,15 @@ function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<RootRedirect />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+
+            {/* Role chooser pages */}
+            <Route path="/login" element={<RoleChoose />} />
+            <Route path="/register" element={<RoleChoose />} />
+
+            {/* Role-specific auth pages */}
+            <Route path="/login/:role" element={<Login />} />
+            <Route path="/register/:role" element={<Register />} />
+
             <Route path="/teacher" element={<Protected role="teacher"><TeacherDashboard /></Protected>} />
             <Route path="/teacher/live/:examId" element={<Protected role="teacher"><TeacherLive /></Protected>} />
             <Route path="/teacher/report/:sessionId" element={<Protected role="teacher"><TeacherReport /></Protected>} />

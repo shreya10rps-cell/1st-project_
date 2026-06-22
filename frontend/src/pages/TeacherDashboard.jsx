@@ -48,7 +48,7 @@ export default function TeacherDashboard() {
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div style={{ width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg, #10B981, #059669)", display: "grid", placeItems: "center", color: "white", boxShadow: "0 8px 18px -6px rgba(16,185,129,0.5)" }}><ShieldCheck size={18} /></div>
-            <span style={{ fontWeight: 800, fontSize: 18, color: "#064E3B", letterSpacing: "-0.02em" }}>ProctorLens</span>
+            <span style={{ fontWeight: 800, fontSize: 18, color: "#064E3B", letterSpacing: "-0.02em" }}>Sage</span>
           </div>
           <div className="flex items-center gap-3">
             <span style={{ fontSize: 13, fontWeight: 600, color: "#065F46" }}>{user?.name}</span>

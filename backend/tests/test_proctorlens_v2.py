@@ -1,4 +1,4 @@
-"""ProctorLens v2 tests: snapshots, WS broadcast, WS auth, bulk zip."""
+"""Sage v2 tests: snapshots, WS broadcast, WS auth, bulk zip."""
 import os
 import io
 import json
@@ -34,12 +34,12 @@ def _login(email, pw):
 
 @pytest.fixture(scope="module")
 def teacher():
-    return _login("teacher@proctorlens.com", "Teacher@123")
+    return _login("teacher@Sage.com", "Teacher@123")
 
 
 @pytest.fixture(scope="module")
 def student():
-    return _login("student@proctorlens.com", "Student@123")
+    return _login("student@Sage.com", "Student@123")
 
 
 @pytest.fixture(scope="module")

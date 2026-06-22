@@ -1,6 +1,6 @@
 /**
  * Proctor engine using face-api.js loaded models from CDN.
- * Provides: load(), detect(video) -> { faces, descriptor, expression, yaw }
+ * Provides: load(), detect(video) -> { faces, descriptor, expression, yaw, pitch, offCenter }
  */
 import * as faceapi from "face-api.js";
 
@@ -36,12 +36,12 @@ export async function detectFull(input) {
     .withFaceDescriptors();
 }
 
-// cosine similarity for euclidean distance from face-api descriptors
+// cosine similarity / euclidean distance from face-api descriptors
 export function euclideanDistance(a, b) {
   return faceapi.euclideanDistance(a, b);
 }
 
-// estimate head yaw using landmark positions (nose vs eyes)
+// estimate head yaw (left/right) using nose vs eye midpoint
 export function estimateYaw(landmarks) {
   const left = landmarks.getLeftEye()[0];
   const right = landmarks.getRightEye()[3];
@@ -50,6 +50,30 @@ export function estimateYaw(landmarks) {
   const eyeWidth = Math.max(1, right.x - left.x);
   const delta = (nose.x - eyeMidX) / eyeWidth; // -1..1
   return delta;
+}
+
+// estimate head pitch (looking up/down) using nose vs eye-mouth line
+export function estimatePitch(landmarks) {
+  const leftEye  = landmarks.getLeftEye();
+  const rightEye = landmarks.getRightEye();
+  const mouth    = landmarks.getMouth();
+  const nose     = landmarks.getNose();
+  const eyeY = (leftEye[0].y + rightEye[3].y) / 2;
+  const mouthY = (mouth[3].y + mouth[9].y) / 2;
+  const noseY = nose[3].y;
+  const faceH = Math.max(1, mouthY - eyeY);
+  const ratio = (noseY - eyeY) / faceH; // neutral ~0.45
+  return (ratio - 0.45) * 4; // -1 (up) .. +1 (down), amplified
+}
+
+// check if face has drifted off-center (leaning out of frame)
+export function faceOffCenter(detection, videoW, videoH) {
+  const box = detection.detection.box;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const dx = Math.abs(cx - videoW / 2) / (videoW / 2);
+  const dy = Math.abs(cy - videoH / 2) / (videoH / 2);
+  return Math.max(dx, dy); // 0 (center) .. 1+ (edge)
 }
 
 export function topExpression(expr) {

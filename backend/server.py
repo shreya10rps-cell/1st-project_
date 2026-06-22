@@ -18,7 +18,7 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-app = FastAPI(title="ProctorLens")
+app = FastAPI(title="Sage")
 
 # CORS
 app.add_middleware(
@@ -32,7 +32,7 @@ app.add_middleware(
 # Health
 @app.get("/api/")
 async def root():
-    return {"service": "ProctorLens", "status": "ok"}
+    return {"service": "Sage", "status": "ok"}
 
 
 @app.get("/health")
