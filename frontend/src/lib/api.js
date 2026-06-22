@@ -21,12 +21,9 @@ function pickBackend() {
   } catch (err) { /* ignore */ }
   const envUrl = process.env.REACT_APP_BACKEND_URL || "";
   if (envUrl) {
-    try {
-      const envOrigin = new URL(envUrl).origin;
-      if (envOrigin === window.location.origin) return envUrl;
-      // Different host — prefer same-origin to avoid CORS / stale-CDN issues.
-      return window.location.origin;
-    } catch { /* fallthrough */ }
+    // Prefer explicit env var for local development and CI. Allow cross-origin
+    // when the env var is set (common for local dev pointing at port 8000).
+    return envUrl;
   }
   return envUrl;
 }

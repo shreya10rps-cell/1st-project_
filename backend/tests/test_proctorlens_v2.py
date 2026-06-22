@@ -9,7 +9,7 @@ import requests
 import pytest
 import websockets
 
-BASE = "https://exam-sentinel-8.preview.emergentagent.com"
+BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://exam-sentinel-8.preview.emergentagent.com").rstrip("/")
 try:
     with open("/app/frontend/.env") as f:
         for line in f:

@@ -1,4 +1,3 @@
-"""Exam, session, event endpoints + PDF report."""
 import io
 import secrets as _secrets
 import string
@@ -22,22 +21,7 @@ import jwt
 import os
 
 from ws_bus import bus, LiveBus  # extracted for testability
-from datetime import datetime, timezone
-from typing import Optional, List, Dict, Set
-from fastapi import APIRouter, HTTPException, Depends, Response, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, Field
-from bson import ObjectId
-from reportlab.lib.pagesizes import LETTER
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
-from reportlab.lib import colors
-from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, PageBreak
-)
-import base64
-from PIL import Image as PILImage
-import jwt
-import os
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 
 def _now_iso():
@@ -49,7 +33,6 @@ def _gen_code(length=6):
     return "".join(_secrets.choice(alphabet) for _ in range(length))
 
 
-# ----- Severity weights -----
 SEVERITY_WEIGHT = {"low": 1, "medium": 3, "high": 7}
 
 EVENT_DEFAULT_SEVERITY = {
@@ -68,24 +51,20 @@ EVENT_DEFAULT_SEVERITY = {
 }
 
 
-# ----- (LiveBus moved to ws_bus.py) -----
-
-
 class SnapshotIn(BaseModel):
     snapshot_b64: str
 
 
-# ----- Schemas -----
 class ExamCreate(BaseModel):
     title: str
     duration_minutes: int = Field(ge=1, le=600, default=60)
     instructions: Optional[str] = ""
-    questions: List[dict] = []  # [{q, options:[], answer (optional)}]
+    questions: List[dict] = []
 
 
 class SessionStart(BaseModel):
     exam_code: str
-    id_photo_b64: Optional[str] = None  # uploaded reference photo
+    id_photo_b64: Optional[str] = None
 
 
 class FaceMatchUpdate(BaseModel):
@@ -104,13 +83,11 @@ class EventIn(BaseModel):
 def make_router(db, get_current_user):
     router = APIRouter(prefix="/api", tags=["exam"])
 
-    # -------- Exams (teacher) --------
     @router.post("/exams")
     async def create_exam(body: ExamCreate, user=Depends(get_current_user)):
         if user["role"] != "teacher":
             raise HTTPException(403, "Only teachers can create exams")
         code = _gen_code()
-        # Avoid collisions
         while await db.exams.find_one({"code": code}):
             code = _gen_code()
         doc = {
@@ -159,10 +136,8 @@ def make_router(db, get_current_user):
         if not d:
             raise HTTPException(404, "Exam not found")
         d["id"] = str(d.pop("_id"))
-        # don't leak teacher info beyond name
         return d
 
-    # -------- Sessions --------
     @router.post("/sessions/start")
     async def start_session(body: SessionStart, user=Depends(get_current_user)):
         if user["role"] != "student":
@@ -170,7 +145,6 @@ def make_router(db, get_current_user):
         exam = await db.exams.find_one({"code": body.exam_code.upper()})
         if not exam:
             raise HTTPException(404, "Invalid exam code")
-        # one active session per (student, exam)
         existing = await db.sessions.find_one({
             "exam_id": str(exam["_id"]),
             "student_id": str(user["_id"]),
@@ -221,7 +195,6 @@ def make_router(db, get_current_user):
             {"$set": {"face_matched": body.matched,
                       "face_similarity": body.similarity}}
         )
-        # Record an event
         ev_type = "face_match_ok" if body.matched else "face_mismatch"
         await db.events.insert_one({
             "session_id": session_id,
@@ -283,7 +256,6 @@ def make_router(db, get_current_user):
             raise HTTPException(404, "Session not found")
         await _assert_can_view_session(sess, user)
         sess["id"] = str(sess.pop("_id"))
-        # Attach exam (with questions) so the student exam page can render them.
         try:
             exam = await db.exams.find_one({"_id": ObjectId(sess["exam_id"])})
             if exam:
@@ -293,7 +265,6 @@ def make_router(db, get_current_user):
             pass
         return sess
 
-    # -------- Events --------
     @router.post("/sessions/{session_id}/events")
     async def post_event(session_id: str, body: EventIn,
                           user=Depends(get_current_user)):
@@ -318,7 +289,6 @@ def make_router(db, get_current_user):
             "ts": body.client_ts or _now_iso(),
         }
         await db.events.insert_one(ev)
-        # update session
         new_attn = max(0, sess.get("attention_score", 100) - weight)
         await db.sessions.update_one(
             {"_id": oid},
@@ -329,7 +299,6 @@ def make_router(db, get_current_user):
                 "last_status": sev,
             }},
         )
-        # Broadcast to teacher WS subscribers
         await bus.broadcast(sess["exam_id"], {
             "kind": "event",
             "session_id": session_id,
@@ -360,7 +329,6 @@ def make_router(db, get_current_user):
             out.append(d)
         return out
 
-    # -------- Teacher live monitoring --------
     @router.get("/exams/{exam_id}/sessions")
     async def exam_sessions(exam_id: str, user=Depends(get_current_user)):
         if user["role"] != "teacher":
@@ -369,14 +337,12 @@ def make_router(db, get_current_user):
         out = []
         async for d in cursor:
             d["id"] = str(d.pop("_id"))
-            # strip id photo to keep payload light
             d.pop("id_photo_b64", None)
             out.append(d)
         return out
 
     @router.get("/exams/{exam_id}/live")
     async def exam_live(exam_id: str, user=Depends(get_current_user)):
-        """Returns sessions + latest 5 events each for live grid."""
         if user["role"] != "teacher":
             raise HTTPException(403, "Forbidden")
         cursor = db.sessions.find({"exam_id": exam_id})
@@ -386,7 +352,6 @@ def make_router(db, get_current_user):
             d["id"] = sid
             d.pop("_id", None)
             d.pop("id_photo_b64", None)
-            # keep last_snapshot_b64 so tile can render it
             ev_cursor = db.events.find({"session_id": sid}).sort("ts", -1).limit(5)
             recent = []
             async for e in ev_cursor:
@@ -397,7 +362,6 @@ def make_router(db, get_current_user):
             sessions.append(d)
         return {"sessions": sessions}
 
-    # -------- Lightweight snapshot heartbeat (no event) --------
     @router.post("/sessions/{session_id}/snapshot")
     async def push_snapshot(session_id: str, body: SnapshotIn,
                              user=Depends(get_current_user)):
@@ -422,7 +386,6 @@ def make_router(db, get_current_user):
         })
         return {"ok": True}
 
-    # -------- Bulk ZIP report --------
     @router.get("/exams/{exam_id}/reports.zip")
     async def bulk_reports(exam_id: str, user=Depends(get_current_user)):
         if user["role"] != "teacher":
@@ -440,6 +403,13 @@ def make_router(db, get_current_user):
                 events = []
                 async for e in db.events.find({"session_id": sid}).sort("ts", 1):
                     events.append(e)
+                if not sess.get("ai_summary"):
+                    summary = await _generate_ai_summary(sess, events)
+                    await db.sessions.update_one(
+                        {"_id": ObjectId(sid)},
+                        {"$set": {"ai_summary": summary, "ai_summary_at": _now_iso()}},
+                    )
+                    sess["ai_summary"] = summary
                 pdf = _build_pdf(sess, events)
                 safe_name = "".join(c for c in (sess.get("student_name") or "student")
                                     if c.isalnum() or c in "-_ ").strip().replace(" ", "_") or "student"
@@ -452,11 +422,92 @@ def make_router(db, get_current_user):
             headers={"Content-Disposition": f'attachment; filename="{title}_reports.zip"'},
         )
 
-    # -------- WebSocket: teacher live stream --------
+    @router.get("/sessions/{session_id}/ai-summary")
+    async def ai_summary(session_id: str, regenerate: bool = False,
+                          user=Depends(get_current_user)):
+        try:
+            oid = ObjectId(session_id)
+        except Exception:
+            raise HTTPException(400, "Bad session id")
+        sess = await db.sessions.find_one({"_id": oid})
+        if not sess:
+            raise HTTPException(404, "Session not found")
+        if user["role"] == "student" and sess["student_id"] != str(user["_id"]):
+            raise HTTPException(403, "Forbidden")
+        if user["role"] == "teacher":
+            exam = await db.exams.find_one({"_id": ObjectId(sess["exam_id"])})
+            if not exam or exam["teacher_id"] != str(user["_id"]):
+                raise HTTPException(403, "Forbidden")
+        cached = sess.get("ai_summary")
+        if cached and not regenerate:
+            return {"summary": cached, "cached": True}
+        events = []
+        async for e in db.events.find({"session_id": session_id}).sort("ts", 1):
+            events.append(e)
+        summary = await _generate_ai_summary(sess, events)
+        await db.sessions.update_one(
+            {"_id": oid},
+            {"$set": {"ai_summary": summary, "ai_summary_at": _now_iso()}},
+        )
+        return {"summary": summary, "cached": False}
+
+    @router.get("/exams/{exam_id}/scores.csv")
+    async def export_scores_csv(exam_id: str, user=Depends(get_current_user)):
+        if user["role"] != "teacher":
+            raise HTTPException(403, "Forbidden")
+        try:
+            exam = await db.exams.find_one({"_id": ObjectId(exam_id)})
+        except Exception:
+            raise HTTPException(400, "Bad exam id")
+        if not exam or exam["teacher_id"] != str(user["_id"]):
+            raise HTTPException(403, "Forbidden")
+        import csv
+        flag_cols = [
+            "no_face", "multi_face", "looking_away",
+            "tab_switch", "audio_anomaly",
+            "emotion_stress", "emotion_confusion", "face_mismatch",
+        ]
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([
+            "Student Name", "Email", "Status",
+            "Attention Score", "Severity Total",
+            "High Sev Count", "Medium Sev Count", "Low Sev Count",
+            *[f"flag_{c}" for c in flag_cols],
+            "Started At", "Ended At",
+        ])
+        async for sess in db.sessions.find({"exam_id": exam_id}):
+            sid = str(sess["_id"])
+            counts = {c: 0 for c in flag_cols}
+            sev_counts = {"high": 0, "medium": 0, "low": 0}
+            async for e in db.events.find({"session_id": sid}):
+                t = e.get("type")
+                if t in counts:
+                    counts[t] += 1
+                sev = e.get("severity")
+                if sev in sev_counts:
+                    sev_counts[sev] += 1
+            writer.writerow([
+                sess.get("student_name", ""),
+                sess.get("student_email", ""),
+                sess.get("status", ""),
+                sess.get("attention_score", 100),
+                sess.get("severity_total", 0),
+                sev_counts["high"], sev_counts["medium"], sev_counts["low"],
+                *[counts[c] for c in flag_cols],
+                sess.get("started_at", "") or sess.get("created_at", ""),
+                sess.get("ended_at", ""),
+            ])
+        title = (exam.get("title") or "exam").replace(" ", "_")
+        return Response(
+            content=buf.getvalue(),
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{title}_scores.csv"'},
+        )
+
     @router.websocket("/ws/exams/{exam_id}")
     async def ws_exam(ws: WebSocket, exam_id: str, token: Optional[str] = None):
         await ws.accept()
-        # Auth via cookie or ?token=
         tok = token or ws.cookies.get("access_token")
         if not tok:
             await ws.close(code=4401)
@@ -469,7 +520,6 @@ def make_router(db, get_current_user):
         except Exception:
             await ws.close(code=4401)
             return
-        # Verify teacher owns this exam
         try:
             exam = await db.exams.find_one({"_id": ObjectId(exam_id)})
         except Exception:
@@ -482,7 +532,6 @@ def make_router(db, get_current_user):
         try:
             await ws.send_text(json.dumps({"kind": "hello"}))
             while True:
-                # We don't expect client messages; keep alive
                 await ws.receive_text()
         except WebSocketDisconnect:
             pass
@@ -507,7 +556,6 @@ def make_router(db, get_current_user):
         await db.client_errors.insert_one(doc)
         return {"ok": True}
 
-    # -------- PDF Report --------
     @router.get("/sessions/{session_id}/report.pdf")
     async def session_report(session_id: str, user=Depends(get_current_user)):
         try:
@@ -517,7 +565,6 @@ def make_router(db, get_current_user):
         sess = await db.sessions.find_one({"_id": oid})
         if not sess:
             raise HTTPException(404, "Session not found")
-        # Permission: teacher of that exam or the student
         if user["role"] == "student" and sess["student_id"] != str(user["_id"]):
             raise HTTPException(403, "Forbidden")
         if user["role"] == "teacher":
@@ -527,6 +574,13 @@ def make_router(db, get_current_user):
         events = []
         async for e in db.events.find({"session_id": session_id}).sort("ts", 1):
             events.append(e)
+        if not sess.get("ai_summary"):
+            summary = await _generate_ai_summary(sess, events)
+            await db.sessions.update_one(
+                {"_id": oid},
+                {"$set": {"ai_summary": summary, "ai_summary_at": _now_iso()}},
+            )
+            sess["ai_summary"] = summary
         pdf_bytes = _build_pdf(sess, events)
         return Response(
             content=pdf_bytes,
@@ -537,6 +591,56 @@ def make_router(db, get_current_user):
         )
 
     return router
+
+
+async def _generate_ai_summary(sess: dict, events: list) -> str:
+    api_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not api_key:
+        return ("AI summary unavailable (EMERGENT_LLM_KEY not set). "
+                "Add it to backend/.env to enable AI-generated session summaries.")
+    attn = sess.get("attention_score", 100)
+    sev_total = sess.get("severity_total", 0)
+    high = sum(1 for e in events if e.get("severity") == "high")
+    med = sum(1 for e in events if e.get("severity") == "medium")
+    low = sum(1 for e in events if e.get("severity") == "low")
+    type_counts: Dict[str, int] = {}
+    for e in events:
+        t = e.get("type", "unknown")
+        type_counts[t] = type_counts.get(t, 0) + 1
+    type_breakdown = ", ".join(f"{k}={v}" for k, v in type_counts.items()) or "none"
+    started = sess.get("started_at") or sess.get("created_at") or ""
+    ended = sess.get("ended_at") or "in-progress"
+    prompt = (
+        f"You are a proctoring assistant. Write a concise 3-4 sentence neutral "
+        f"summary for the teacher describing this student's proctoring session. "
+        f"Do NOT make any judgment about cheating - only describe observed signals. "
+        f"Use objective language.\n\n"
+        f"Student: {sess.get('student_name', 'Unknown')}\n"
+        f"Exam: {sess.get('exam_title', 'Unknown')}\n"
+        f"Started: {started}  Ended: {ended}\n"
+        f"Final attention score: {attn}/100\n"
+        f"Severity totals: high={high}, medium={med}, low={low}, weighted_sum={sev_total}\n"
+        f"Event type breakdown: {type_breakdown}\n\n"
+        f"Write the summary in plain prose, no bullet points. End with one line "
+        f"giving an overall integrity signal: 'high', 'medium', or 'low' confidence "
+        f"in attentive focus."
+    )
+    try:
+        chat = LlmChat(
+            api_key=api_key,
+            session_id=f"summary-{str(sess.get('_id'))}",
+            system_message=(
+                "You write neutral, evidence-based proctoring summaries. "
+                "Never accuse a student of cheating. Stay factual."
+            ),
+        ).with_model("gemini", "gemini-3-flash-preview")
+        resp = await chat.send_message(UserMessage(text=prompt))
+        text = (resp or "").strip() if isinstance(resp, str) else str(resp).strip()
+        if not text:
+            return "AI summary could not be generated. No content returned."
+        return text
+    except Exception as err:
+        return f"AI summary unavailable: {err}"
 
 
 def _decode_b64_image(b64: str) -> Optional[io.BytesIO]:
@@ -568,9 +672,6 @@ def _build_pdf(sess: dict, events: list) -> bytes:
                         fontSize=14, spaceAfter=6)
     body = ParagraphStyle("body", parent=styles["BodyText"], fontSize=10,
                           textColor=colors.HexColor("#1E293B"))
-    mono = ParagraphStyle("mono", parent=styles["BodyText"], fontName="Courier",
-                          fontSize=8, textColor=colors.HexColor("#475569"))
-
     story = []
     story.append(Paragraph("Proctoring Session Report", h1))
     story.append(Paragraph(
@@ -589,8 +690,6 @@ def _build_pdf(sess: dict, events: list) -> bytes:
     story.append(Paragraph(
         f"<b>ID Face Match:</b> {fm_label} (similarity {sim_lbl})", body))
     story.append(Spacer(1, 8))
-
-    # Summary metrics
     attn = sess.get("attention_score", 100)
     total_events = len(events)
     high = sum(1 for e in events if e.get("severity") == "high")
@@ -613,14 +712,15 @@ def _build_pdf(sess: dict, events: list) -> bytes:
     ]))
     story.append(t)
     story.append(Spacer(1, 14))
-
-    # Disclaimer
     story.append(Paragraph(
         "<i>This report surfaces flagged events for teacher review. It is not an automated "
         "verdict of cheating. All decisions remain with the instructor.</i>", body))
     story.append(Spacer(1, 12))
-
-    # Events table
+    ai_text = sess.get("ai_summary")
+    if ai_text:
+        story.append(Paragraph("AI-Generated Session Summary", h2))
+        story.append(Paragraph(ai_text.replace("\n", "<br/>"), body))
+        story.append(Spacer(1, 12))
     story.append(Paragraph("Flagged Events Timeline", h2))
     rows = [["Timestamp", "Type", "Severity", "Details"]]
     sev_color = {"high": colors.HexColor("#DC2626"),
@@ -647,8 +747,6 @@ def _build_pdf(sess: dict, events: list) -> bytes:
         style_cmds.append(("TEXTCOLOR", (2, i), (2, i), c))
     et.setStyle(TableStyle(style_cmds))
     story.append(et)
-
-    # Evidence snapshots
     snap_events = [e for e in events if e.get("snapshot_b64")]
     if snap_events:
         story.append(PageBreak())
@@ -662,6 +760,5 @@ def _build_pdf(sess: dict, events: list) -> bytes:
                 f"{(e.get('ts','') or '').replace('T',' ')[:19]}</font>", body))
             story.append(Image(img_buf, width=3.2*inch, height=2.4*inch))
             story.append(Spacer(1, 8))
-
     doc.build(story)
     return buf.getvalue()
