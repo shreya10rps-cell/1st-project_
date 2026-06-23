@@ -1,119 +1,123 @@
-import { Link, useParams } from "react-router-dom";
-import { ShieldCheck, GraduationCap, Users, ArrowRight, ArrowLeft } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Sparkles, BookOpen, GraduationCap, ArrowRight, Heart } from "lucide-react";
+
+function FloatingLeaves() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const c = ref.current; if (!c) return;
+    const ctx = c.getContext("2d");
+    let w = (c.width = window.innerWidth), h = (c.height = window.innerHeight);
+    const L = Array.from({ length: 18 }).map(() => ({
+      x: Math.random()*w, y: Math.random()*h, r: 7+Math.random()*12,
+      vy: .12+Math.random()*.35, vx: -.22+Math.random()*.44,
+      a: Math.random()*Math.PI*2, va: -.008+Math.random()*.016,
+    }));
+    let raf;
+    const draw = () => {
+      ctx.clearRect(0,0,w,h);
+      L.forEach(l => { l.y+=l.vy; l.x+=l.vx; l.a+=l.va; if (l.y>h+20){l.y=-20;l.x=Math.random()*w;}
+        ctx.save(); ctx.translate(l.x,l.y); ctx.rotate(l.a);
+        ctx.fillStyle = "rgba(134,179,137,.28)";
+        ctx.beginPath(); ctx.ellipse(0,0,l.r,l.r*.5,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+      });
+      raf = requestAnimationFrame(draw);
+    };
+    draw();
+    const r = () => { w = c.width = window.innerWidth; h = c.height = window.innerHeight; };
+    window.addEventListener("resize", r);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", r); };
+  }, []);
+  return <canvas ref={ref} className="fixed inset-0" style={{ zIndex: 0, pointerEvents: "none" }} />;
+}
 
 export default function RoleChoose() {
-  const { mode } = useParams(); // "login" or "register"
-  const isLogin = mode !== "register";
-  const action = isLogin ? "Sign in" : "Create account";
-  const subtitle = isLogin
-    ? "Pick how you want to sign in to ProctorLens."
-    : "Pick the kind of account you want to create.";
+  const loc = useLocation();
+  const nav = useNavigate();
+  // Detect mode: if path is /register or /choose-role → register, else login
+  const isRegister = loc.pathname.startsWith("/register") || loc.pathname.startsWith("/choose-role");
+  const base = isRegister ? "/register" : "/login";
+  const altBase = isRegister ? "/login" : "/register";
+  const altLabel = isRegister ? "Already a member?" : "New here?";
+  const altCta = isRegister ? "Sign in instead →" : "Create an account →";
+
+  const go = (role) => nav(`${base}/${role}`);
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-12 relative overflow-hidden"
-      style={{ background: "linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 50%, #A7F3D0 100%)" }}>
-
-      <div style={{ position: "absolute", top: "10%", left: "8%", width: 320, height: 320, background: "radial-gradient(circle, rgba(167,243,208,0.7), transparent 70%)", filter: "blur(50px)", borderRadius: "50%" }} />
-      <div style={{ position: "absolute", bottom: "5%", right: "8%", width: 360, height: 360, background: "radial-gradient(circle, rgba(110,231,183,0.5), transparent 70%)", filter: "blur(60px)", borderRadius: "50%" }} />
-
-      <div className="pl-rise w-full max-w-3xl relative z-10">
-        <Link to="/" className="flex items-center gap-2 mb-10 justify-center" style={{ textDecoration: "none" }}>
-          <div style={{ width: 42, height: 42, borderRadius: 12, background: "linear-gradient(135deg, #10B981, #059669)", display: "grid", placeItems: "center", color: "white", boxShadow: "0 10px 24px -8px rgba(16,185,129,0.5)" }}>
-            <ShieldCheck size={20} />
+    <div className="min-h-screen relative overflow-hidden"
+         style={{ background: "linear-gradient(135deg,#ecfdf5 0%,#d1fae5 55%,#a7f3d0 100%)", fontFamily: "Fraunces, Georgia, serif" }}>
+      <FloatingLeaves />
+      <div className="relative z-10 max-w-6xl mx-auto px-6 py-12">
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/40 backdrop-blur border border-white/60 text-xs uppercase tracking-[0.25em] text-emerald-900/70 mb-6">
+            <Sparkles size={14}/> Welcome
           </div>
-          <span style={{ fontWeight: 800, fontSize: 22, color: "#064E3B", letterSpacing: "-0.02em" }}>ProctorLens</span>
-        </Link>
-
-        <div style={{ textAlign: "center", marginBottom: 36 }}>
-          <div style={{ fontFamily: "JetBrains Mono", fontSize: 11, letterSpacing: "0.28em", color: "#047857", textTransform: "uppercase", marginBottom: 10 }}>
-            {action}
-          </div>
-          <h1 style={{ fontSize: 38, fontWeight: 800, letterSpacing: "-0.03em", color: "#064E3B", marginBottom: 10 }}>
-            Who are you today?
+          <h1 className="text-6xl text-emerald-950 leading-tight">
+            Who are you <span className="italic font-medium">today?</span>
           </h1>
-          <p style={{ color: "#047857", fontSize: 15 }}>{subtitle}</p>
+          <p className="text-emerald-900/70 mt-4 text-lg max-w-xl mx-auto">
+            Pick your path and breathe easy. Sage is here to make exams feel kinder — for everyone.
+          </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-5">
-          {/* TEACHER CARD */}
-          <Link to={`/${mode || "login"}/teacher`}
-            data-testid="role-choose-teacher"
-            className="pl-rise pl-rise-1"
-            style={{
-              textDecoration: "none",
-              background: "linear-gradient(135deg, #047857, #065F46)",
-              borderRadius: 22, padding: 32, color: "white",
-              boxShadow: "0 30px 60px -20px rgba(6,78,59,0.35)",
-              border: "1px solid rgba(255,255,255,0.15)",
-              transition: "transform 0.2s ease, box-shadow 0.2s ease",
-              display: "block",
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-4px)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; }}>
-            <div style={{ width: 56, height: 56, borderRadius: 14, background: "rgba(255,255,255,0.15)", display: "grid", placeItems: "center", marginBottom: 20, backdropFilter: "blur(8px)" }}>
-              <Users size={28} />
+        <div className="grid sm:grid-cols-2 gap-5 max-w-4xl mx-auto">
+          {/* Teacher */}
+          <button
+            onClick={() => go("teacher")}
+            data-testid="role-teacher-btn"
+            className="group relative text-left rounded-3xl bg-emerald-800 hover:bg-emerald-900 text-emerald-50 p-8 transition shadow-xl shadow-emerald-900/20 hover:-translate-y-1 overflow-hidden"
+          >
+            <div className="absolute inset-0 opacity-20 pointer-events-none"
+                 style={{ background: "radial-gradient(400px 200px at 0% 0%, #d1fae5, transparent 60%)" }}/>
+            <div className="relative">
+              <div className="h-12 w-12 rounded-2xl bg-emerald-700/60 border border-emerald-500/30 flex items-center justify-center mb-6">
+                <BookOpen size={22}/>
+              </div>
+              <div className="text-xs uppercase tracking-[0.25em] text-emerald-200/80 mb-2">For educators</div>
+              <h2 className="text-4xl mb-3">I'm a Teacher</h2>
+              <p className="text-emerald-100/80 leading-relaxed">
+                Create exams, gently watch over your students, and download calm, clear reports — no scary surveillance.
+              </p>
+              <div className="mt-8 inline-flex items-center gap-2 text-emerald-100 group-hover:gap-3 transition-all">
+                Continue <ArrowRight size={18}/>
+              </div>
             </div>
-            <div style={{ fontFamily: "JetBrains Mono", fontSize: 10, letterSpacing: "0.25em", textTransform: "uppercase", color: "rgba(255,255,255,0.7)", marginBottom: 6 }}>
-              FOR EDUCATORS
-            </div>
-            <div style={{ fontWeight: 800, fontSize: 26, letterSpacing: "-0.02em", marginBottom: 8 }}>
-              I'm a Teacher
-            </div>
-            <div style={{ fontSize: 14, lineHeight: 1.6, color: "rgba(255,255,255,0.85)", marginBottom: 22 }}>
-              Create exams, monitor students live, review reports & download PDFs.
-            </div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 700 }}>
-              Continue <ArrowRight size={16} />
-            </div>
-          </Link>
+          </button>
 
-          {/* STUDENT CARD */}
-          <Link to={`/${mode || "login"}/student`}
-            data-testid="role-choose-student"
-            className="pl-rise pl-rise-2"
-            style={{
-              textDecoration: "none",
-              background: "rgba(255,255,255,0.85)",
-              borderRadius: 22, padding: 32,
-              color: "#064E3B",
-              boxShadow: "0 30px 60px -20px rgba(6,78,59,0.18)",
-              border: "2px solid #A7F3D0",
-              transition: "transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease",
-              display: "block",
-              backdropFilter: "blur(12px)",
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.borderColor = "#10B981"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.borderColor = "#A7F3D0"; }}>
-            <div style={{ width: 56, height: 56, borderRadius: 14, background: "linear-gradient(135deg, #10B981, #059669)", display: "grid", placeItems: "center", marginBottom: 20, color: "white" }}>
-              <GraduationCap size={28} />
+          {/* Student */}
+          <button
+            onClick={() => go("student")}
+            data-testid="role-student-btn"
+            className="group relative text-left rounded-3xl bg-white/80 hover:bg-white backdrop-blur border border-white/70 text-emerald-950 p-8 transition shadow-xl shadow-emerald-900/5 hover:-translate-y-1 overflow-hidden"
+          >
+            <div className="absolute inset-0 opacity-40 pointer-events-none"
+                 style={{ background: "radial-gradient(400px 200px at 100% 0%, #a7f3d0, transparent 60%)" }}/>
+            <div className="relative">
+              <div className="h-12 w-12 rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center mb-6 text-emerald-700">
+                <GraduationCap size={22}/>
+              </div>
+              <div className="text-xs uppercase tracking-[0.25em] text-emerald-700/70 mb-2">For students</div>
+              <h2 className="text-4xl mb-3">I'm a Student</h2>
+              <p className="text-emerald-900/70 leading-relaxed">
+                Join your exam with a simple code. Take a breath, focus, and let Sage handle the rest — kindly.
+              </p>
+              <div className="mt-8 inline-flex items-center gap-2 text-emerald-700 group-hover:gap-3 group-hover:text-emerald-900 transition-all">
+                Continue <ArrowRight size={18}/>
+              </div>
             </div>
-            <div style={{ fontFamily: "JetBrains Mono", fontSize: 10, letterSpacing: "0.25em", textTransform: "uppercase", color: "#047857", marginBottom: 6 }}>
-              FOR STUDENTS
-            </div>
-            <div style={{ fontWeight: 800, fontSize: 26, letterSpacing: "-0.02em", marginBottom: 8 }}>
-              I'm a Student
-            </div>
-            <div style={{ fontSize: 14, lineHeight: 1.6, color: "#065F46", marginBottom: 22 }}>
-              Join your exam by code, verify identity, and take it under live proctoring.
-            </div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 700, color: "#059669" }}>
-              Continue <ArrowRight size={16} />
-            </div>
-          </Link>
+          </button>
         </div>
 
-        <div style={{ marginTop: 32, textAlign: "center", fontSize: 14, color: "#047857" }}>
-          {isLogin ? (
-            <>New here? <Link to="/register" style={{ color: "#059669", fontWeight: 700, textDecoration: "none" }}>Create account →</Link></>
-          ) : (
-            <>Already have an account? <Link to="/login" style={{ color: "#059669", fontWeight: 700, textDecoration: "none" }}>Sign in →</Link></>
-          )}
-        </div>
-
-        <div style={{ marginTop: 18, textAlign: "center" }}>
-          <Link to="/" style={{ color: "#047857", fontSize: 13, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <ArrowLeft size={14} /> Back to home
-          </Link>
+        <div className="text-center mt-12">
+          <p className="text-emerald-900/70">
+            {altLabel}{" "}
+            <Link to={altBase} className="text-emerald-800 underline underline-offset-4 hover:text-emerald-950 transition">
+              {altCta}
+            </Link>
+          </p>
+          <p className="mt-6 text-xs text-emerald-800/60 inline-flex items-center gap-1.5">
+            <Heart size={12} className="text-emerald-600"/> Made with care, not surveillance.
+          </p>
         </div>
       </div>
     </div>

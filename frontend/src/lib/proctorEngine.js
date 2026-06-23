@@ -154,3 +154,33 @@ export class AudioMonitor {
     this.ctx = null;
   }
 }
+/* ===== Phone / object detection via TF.js COCO-SSD ===== */
+import * as cocoSsd from "@tensorflow-models/coco-ssd";
+import "@tensorflow/tfjs-backend-webgl";
+
+let _objModel = null;
+let _objLoading = null;
+export async function loadPhoneModel() {
+  if (_objModel) return _objModel;
+  if (_objLoading) return _objLoading;
+  _objLoading = cocoSsd.load({ base: "lite_mobilenet_v2" }).then((m) => {
+    _objModel = m; return m;
+  });
+  return _objLoading;
+}
+export async function detectObjects(video) {
+  if (!_objModel || !video) return [];
+  try { return await _objModel.detect(video, 6); } catch { return []; }
+}
+
+/* Mouth openness (for talking / lipsync detection) */
+export function mouthOpenness(landmarks) {
+  const m = landmarks.getMouth();
+  let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity;
+  m.forEach((p) => {
+    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+  });
+  const h = maxY - minY, w = maxX - minX;
+  return h / Math.max(1, w);
+}
